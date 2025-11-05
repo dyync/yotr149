@@ -3065,6 +3065,12 @@ def create_app():
                 [vip_image_input_path,vip_cv2_oil_pinsel,vip_cv2_oil_radius],
                 [vip_output,vip_output_text]
             )
+                            
+            vip_cv2_oil_pinsel.change(
+                vip_generate_oil,
+                [vip_image_input_path,vip_cv2_oil_pinsel,vip_cv2_oil_radius],
+                [vip_output,vip_output_text]
+            )
                     
             btn_vip_generate_aquarell.click(
                 get_vip_image_path,

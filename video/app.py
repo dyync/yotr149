@@ -244,6 +244,50 @@ def predict(input_img, ver):
 #   -bleistift / sigma_r  -> 0 - 1 0.1
 #A larger sigma_r results in large regions of constant color. Range 0 -
 
+# vip bleistift
+def cv2_bleistift(input_img, pinsel):
+    print(f'[/cv2_bleistift] input_img: {input_img}')
+    print(f'[/cv2_bleistift] pinsel      : {pinsel}')
+
+
+
+
+    bgr = cv2.imread(input_img)
+
+    try:
+        bleistift = np.array([[-1,-1,-1], 
+                            [-1, 9,-1],
+                            [-1,-1,-1]])
+    
+        sharpened = cv2.filter2D(bgr, -1, bleistift)
+        # Convert to grayscale and invert
+        gray = cv2.cvtColor(sharpened, cv2.COLOR_BGR2GRAY)
+        inv = 255 - gray
+
+        # Apply Gaussian blur using brush size
+        gaussgray = cv2.GaussianBlur(inv, ksize=(pinsel, pinsel), sigmaX=0, sigmaY=0)
+
+        # Pencil sketch effect
+        def dodgeV2(image, mask):
+            return cv2.divide(image, 255 - mask, scale=256)
+
+        pencil_img = dodgeV2(gray, gaussgray)
+        print('Pencil Sketch effect Applied.')
+
+        output_path = f"output_{uuid.uuid4().hex[:8]}.png"
+        success = cv2.imwrite(output_path, pencil_img)
+        if not success:
+            print(f'[/cv2_bleistift] write error')
+            return f'dragon.png'
+        print(f'[/cv2_bleistift] saved as {output_path}!')
+        return output_path
+    
+    except Exception as e:
+        print(f'[/cv2_bleistift] try catch error: {e}')
+        return f'dragon.png'
+
+
+
 #vip oil
 def cv2_oilpainting(input_img, pinsel, radius):
     print(f'[/cv2_oilpainting] input_img: {input_img}')
@@ -287,73 +331,6 @@ def cv2_aquarell(input_img, pinsel, radius):
 
     return output_path
 
-
-
-
-
-
-
-#vip bleistift
-import cv2
-import numpy as np
-import uuid
-import sys
-import os
-
-def cv2_bleistift(input_img, pinsel=60, radius=0.07, shadow=0.05):
-    print(f'[/cv2_bleistift] input_img: {input_img}')
-    print(f'[/cv2_bleistift] pinsel      : {pinsel}')
-    print(f'[/cv2_bleistift] radius      : {radius}')
-    print(f'[/cv2_bleistift] shadow      : {shadow}')
-
-    # Validate input path
-    if not os.path.isfile(input_img):
-        raise FileNotFoundError(f"Input image not found: {input_img}")
-
-    bgr = cv2.imread(input_img)
-    if bgr is None or not isinstance(bgr, np.ndarray):
-        raise ValueError(f"Failed to load image: {input_img}")
-
-    # Apply pencil sketch filter
-    try:
-        bleistift_sw, bleistift_color = cv2.pencilSketch(
-            bgr,
-            sigma_s=pinsel,
-            sigma_r=radius,
-            shade_factor=shadow
-        )
-    except Exception as e:
-        print(f"[warn] pencilSketch failed, using fallback parameters: {e}", file=sys.stderr)
-        try:
-            bleistift_sw, bleistift_color = cv2.pencilSketch(
-                bgr,
-                sigma_s=60,
-                sigma_r=0.07,
-                shade_factor=0.05
-            )
-        except Exception as e2:
-            raise RuntimeError(f"Fallback pencilSketch also failed: {e2}")
-
-    # Ensure image is valid and saveable
-    if bleistift_sw is None or not isinstance(bleistift_sw, np.ndarray):
-        raise ValueError("Invalid output image from pencilSketch")
-
-    if bleistift_sw.dtype != np.uint8:
-        bleistift_sw = cv2.convertScaleAbs(bleistift_sw)
-
-    if len(bleistift_sw.shape) == 2:
-        bleistift_sw = cv2.cvtColor(bleistift_sw, cv2.COLOR_GRAY2BGR)
-
-    # Save to current working directory
-    output_filename = f"output_{uuid.uuid4().hex[:8]}.png"
-    output_path = os.path.join(os.getcwd(), output_filename)
-
-    success = cv2.imwrite(output_path, bleistift_sw)
-    if not success:
-        raise RuntimeError(f"Failed to save image to {output_path}")
-
-    print(f"[cv2_bleistift] Saved output to: {output_path}")
-    return output_path
 
 
 
@@ -696,7 +673,7 @@ async def generatevip(request: Request):
             logging.info(f'[{datetime.now().strftime("%Y-%m-%d %H:%M:%S")}] [generatevip] req_data["req_radius"]: {req_data["req_radius"]}')
 
             
-            result = cv2_oilpainting(
+            result = cv2_aquarell(
                 req_data["req_path"],
                 req_data["req_pinsel"],
                 req_data["req_radius"]
@@ -714,9 +691,7 @@ async def generatevip(request: Request):
             
             result = cv2_bleistift(
                 req_data["req_path"],
-                req_data["req_pinsel"],
-                req_data["req_radius"],
-                req_data["req_shadow"]
+                req_data["req_pinsel"]
             )
             print(f'[{datetime.now().strftime("%Y-%m-%d %H:%M:%S")}] [generatevip] result {result}')
             logging.info(f'[{datetime.now().strftime("%Y-%m-%d %H:%M:%S")}] [generatevip] result {result}')

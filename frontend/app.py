@@ -1143,7 +1143,7 @@ def vip_generate_aquarell(input_path,req_pinsel,req_radius):
         return f'Error: {e}'
 
 
-def vip_generate_bleistift(input_path,req_pinsel,req_radius,req_shadow):  
+def vip_generate_bleistift(input_path,req_pinsel):  
     
     try:
 
@@ -1172,9 +1172,7 @@ def vip_generate_bleistift(input_path,req_pinsel,req_radius,req_shadow):
                 response = requests.post(f'{VIP_URL}', json={
                     "method": "bleistift",
                     "req_path": input_path,
-                    "req_pinsel": req_pinsel,
-                    "req_radius": req_radius,
-                    "req_shadow": req_shadow
+                    "req_pinsel": req_pinsel
                 })
 
                 print(f'[vip_generate_bleistift] >> got response #22222 == 200 ... building json ... {response}')
@@ -3012,9 +3010,7 @@ def create_app():
                                                 
                 with gr.Row(visible=True) as row_vip_settings_bleistift:
                     with gr.Accordion("Bleistift", open=True):
-                        vip_cv2_bleistift_pinsel = gr.Slider(1, 200, value=80, step=1, label="Pinsel")
-                        vip_cv2_bleistift_radius = gr.Slider(0, 1, value=0.6, step=0.1, label="Radius")
-                        vip_cv2_bleistift_shadow = gr.Slider(0, 0.1, value=0.05, step=0.01, label="Shadow")
+                        vip_cv2_bleistift_pinsel = gr.Slider(5, 50, value=15, step=5, label="Pinsel")
                                                 
                 with gr.Row(visible=True) as row_vip_settings_point:
                     with gr.Accordion("Pointillismus", open=True):
@@ -3071,6 +3067,12 @@ def create_app():
                 [vip_image_input_path,vip_cv2_oil_pinsel,vip_cv2_oil_radius],
                 [vip_output,vip_output_text]
             )
+                                           
+            vip_cv2_oil_radius.change(
+                vip_generate_oil,
+                [vip_image_input_path,vip_cv2_oil_pinsel,vip_cv2_oil_radius],
+                [vip_output,vip_output_text]
+            )
                     
             btn_vip_generate_aquarell.click(
                 get_vip_image_path,
@@ -3085,6 +3087,22 @@ def create_app():
                 [vip_image_input_path,vip_cv2_aquarell_pinsel,vip_cv2_aquarell_radius],
                 [vip_output,vip_output_text]
             )
+
+            vip_cv2_aquarell_pinsel.change(
+                vip_generate_aquarell,
+                [vip_image_input_path,vip_cv2_aquarell_pinsel,vip_cv2_aquarell_radius],
+                [vip_output,vip_output_text]
+            )
+    
+            vip_cv2_aquarell_radius.change(
+                vip_generate_aquarell,
+                [vip_image_input_path,vip_cv2_aquarell_pinsel,vip_cv2_aquarell_radius],
+                [vip_output,vip_output_text]
+            )
+
+
+
+
                             
             btn_vip_generate_bleistift.click(
                 get_vip_image_path,
@@ -3096,7 +3114,17 @@ def create_app():
                 row_vip_out
             ).then(
                 vip_generate_bleistift,
-                [vip_image_input_path,vip_cv2_bleistift_pinsel,vip_cv2_bleistift_radius,vip_cv2_bleistift_shadow],
+                [vip_image_input_path,vip_cv2_bleistift_pinsel],
+                [vip_output,vip_output_text]
+            )
+            
+
+
+
+                            
+            vip_cv2_bleistift_pinsel.change(
+                vip_generate_bleistift,
+                [vip_image_input_path,vip_cv2_bleistift_pinsel],
                 [vip_output,vip_output_text]
             )
                             
@@ -3113,7 +3141,20 @@ def create_app():
                 [vip_image_input_path,vip_cv2_point_color],
                 [vip_output,vip_output_text]
             )
+                                    
+            btn_vip_generate_point.change(
+                vip_generate_point,
+                [vip_image_input_path,vip_cv2_point_color],
+                [vip_output,vip_output_text]
+            )
         
+
+
+
+
+
+
+
         audio_transcribe_btn.click(
             lambda: gr.update(visible=True), 
             None, 
